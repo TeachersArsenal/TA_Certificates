@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Certificate Verification | Teachers' Arsenal</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f4f7f6;
+      color: #333;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container {
+      max-width: 760px;
+      width: 100%;
+      background: #fff;
+      padding: 32px;
+      border-radius: 12px;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+      text-align: center;
+      margin-top: 20px;
+      box-sizing: border-box;
+    }
+    h1 { color: #1a365d; margin: 0 0 6px 0; }
+    p.subtitle { color: #666; margin: 0 0 25px 0; font-size: 15px; }
+    .search-box {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+    select, input {
+      padding: 12px 14px;
+      font-size: 16px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      outline: none;
+    }
+    input { width: 260px; max-width: 100%; }
+    select:focus, input:focus { border-color: #0d6efd; }
+    button {
+      padding: 12px 24px;
+      font-size: 16px;
+      font-weight: 600;
+      background-color: #0d6efd;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover { background-color: #0b5ed7; }
+
+    /* Verifiable Box Styling */
+    .verify-card {
+      margin-top: 25px;
+      padding: 20px;
+      background-color: #f8fafc;
+      border: 1px solid #bbf7d0;
+      border-left: 5px solid #16a34a;
+      border-radius: 8px;
+      text-align: left;
+    }
+    .verified-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: #15803d;
+      font-weight: 700;
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+    .verify-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+      font-size: 14px;
+      color: #334155;
+      margin-bottom: 18px;
+    }
+    .verify-details div span {
+      display: block;
+      font-size: 12px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .cert-preview {
+      text-align: center;
+    }
+    .cert-preview img {
+      max-width: 100%;
+      height: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+    .action-bar {
+      margin-top: 18px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .download-btn, .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: #fff;
+      text-decoration: none;
+      padding: 12px 22px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 15px;
+      border: none;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .download-btn { background-color: #16a34a; }
+    .download-btn:hover { background-color: #15803d; }
+    .copy-btn { background-color: #1e293b; }
+    .copy-btn:hover { background-color: #0f172a; }
+    .error {
+      margin-top: 20px;
+      padding: 14px;
+      background-color: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #dc2626;
+      border-radius: 6px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Teachers' Arsenal</h1>
+    <p class="subtitle">Official Certificate Verification Portal</p>
+
+    <div class="search-box">
+      <select id="batchSelect">
+        <option value="7th-batch">7th Batch</option>
+        <option value="6th-batch">6th Batch</option>
+        <option value="5th-batch">5th Batch</option>
+        <option value="4th-batch">4th Batch</option>
+        <option value="3rd-batch">3rd Batch</option>
+        <option value="2nd-batch">2nd Batch</option>
+        <option value="1st-batch">1st Batch</option>
+      </select>
+      <input type="text" id="nameInput" placeholder="Enter full name (e.g. Nasrin Sultana)" onkeypress="if(event.key==='Enter') searchCertificate()">
+      <button onclick="searchCertificate()">Verify</button>
+    </div>
+
+    <div id="result"></div>
+  </div>
+
+  <script>
+    const REPO_NAME = "TA_Certificates";
+    const IMAGE_EXT = ".png"; // Change to ".png" if your certificate images are PNG
+
+    function formatSlug(text) {
+      return text.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
+    }
+
+    function formatDisplayName(slug) {
+      return slug.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    }
+
+    async function downloadCertificate(imageUrl, fileName, btn) {
+      const originalText = btn.textContent;
+      btn.textContent = "Downloading...";
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(imageUrl);
+        if (!res.ok) throw new Error("Download failed");
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch {
+        window.open(imageUrl, "_blank", "noopener");
+      } finally {
+        btn.textContent = originalText;
+        btn.disabled = false;
+      }
+    }
+
+    async function copyVerificationLink(btn) {
+      const shareUrl = window.location.href;
+      const originalText = btn.textContent;
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        btn.textContent = "✔ Link Copied";
+      } catch {
+        const input = document.createElement("input");
+        input.value = shareUrl;
+        document.body.appendChild(input);
+        input.select();
+        document.execCommand("copy");
+        input.remove();
+        btn.textContent = "✔ Link Copied";
+      }
+
+      setTimeout(() => {
+        btn.textContent = originalText;
+      }, 2000);
+    }
+
+    function loadCertificate(batch, slug) {
+      const resultDiv = document.getElementById("result");
+      const imageUrl = `/${REPO_NAME}/${batch}/${slug}${IMAGE_EXT}`;
+
+      resultDiv.innerHTML = "<p>Verifying certificate records...</p>";
+
+      const img = new Image();
+      img.onload = function() {
+        const displayName = formatDisplayName(slug);
+        const batchLabel = formatDisplayName(batch);
+        const fileName = `${slug}-${batch}${IMAGE_EXT}`;
+
+        resultDiv.innerHTML = `
+          <div class="verify-card">
+            <div class="verified-header">✔ Verified Authentic Certificate</div>
+            <div class="verify-details">
+              <div><span>Recipient Name</span><strong>${displayName}</strong></div>
+              <div><span>Program / Batch</span><strong>Teachers' Arsenal (${batchLabel})</strong></div>
+              <div><span>Issuing Authority</span><strong>Shikho Shekhao</strong></div>
+              <div><span>Verification Status</span><strong style="color:#16a34a;">Active & Valid</strong></div>
+            </div>
+            <div class="cert-preview">
+              <img src="${imageUrl}" alt="Certificate for ${displayName}">
+            </div>
+            <div class="action-bar">
+              <button type="button" class="download-btn" onclick="downloadCertificate('${imageUrl}', '${fileName}', this)">⬇ Download Certificate</button>
+              <button type="button" class="copy-btn" onclick="copyVerificationLink(this)">🔗 Copy Verification Link</button>
+            </div>
+          </div>
+        `;
+      };
+      img.onerror = function() {
+        resultDiv.innerHTML = `<div class="error">Certificate not found. Please check the spelling and selected batch.</div>`;
+      };
+      img.src = imageUrl;
+    }
+
+    function searchCertificate() {
+      const batch = document.getElementById("batchSelect").value;
+      const rawName = document.getElementById("nameInput").value;
+      if (!rawName.trim()) return;
+
+      const slug = formatSlug(rawName);
+      window.history.pushState({}, "", `/${REPO_NAME}/${batch}/${slug}`);
+      loadCertificate(batch, slug);
+    }
+
+    window.onload = function() {
+      const pathParts = window.location.pathname.split('/').filter(Boolean);
+      if (pathParts.length >= 3 && pathParts[0] === REPO_NAME) {
+        const batch = pathParts[1];
+        const slug = pathParts[2];
+        const batchSelect = document.getElementById("batchSelect");
+        if ([...batchSelect.options].some(opt => opt.value === batch)) {
+          batchSelect.value = batch;
+        }
+        document.getElementById("nameInput").value = formatDisplayName(slug);
+        loadCertificate(batch, slug);
+      }
+    };
+  </script>
+
+</body>
+</html>
