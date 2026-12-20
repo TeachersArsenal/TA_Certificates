@@ -162,7 +162,7 @@
 
   <script>
     const REPO_NAME = "TA_Certificates";
-    const IMAGE_EXT = ".png"; // Change to ".png" if your certificate images are PNG
+    const IMAGE_EXT = ".png";
 
     function formatSlug(text) {
       return text.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
@@ -221,7 +221,10 @@
 
     function loadCertificate(batch, slug) {
       const resultDiv = document.getElementById("result");
-      const imageUrl = `/${REPO_NAME}/${batch}/${slug}${IMAGE_EXT}`;
+      // Extracts "6th" from "6th-batch" so "nasrin-sultana" becomes "nasrin-sultana-6th.png"
+      const batchShort = batch.replace('-batch', '');
+      const fileName = `${slug}-${batchShort}${IMAGE_EXT}`;
+      const imageUrl = `/${REPO_NAME}/${batch}/${fileName}`;
 
       resultDiv.innerHTML = "<p>Verifying certificate records...</p>";
 
@@ -229,7 +232,6 @@
       img.onload = function() {
         const displayName = formatDisplayName(slug);
         const batchLabel = formatDisplayName(batch);
-        const fileName = `${slug}-${batch}${IMAGE_EXT}`;
 
         resultDiv.innerHTML = `
           <div class="verify-card">
